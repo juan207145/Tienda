@@ -2,6 +2,7 @@ import { supabase } from './supabase.js';
 
 export function mostrarMVP() {
   const app = document.getElementById("app");
+
   app.innerHTML = `
     <h2>Gestión de productos</h2>
 
@@ -24,16 +25,26 @@ export function mostrarMVP() {
   const selectCategoria = document.getElementById("select-categoria");
 
   async function cargarCategorias() {
-    const { data } = await supabase.from("categorias").select("*");
+    const { data, error } = await supabase.from("categorias").select("*");
+    if (error) return;
     selectCategoria.innerHTML = data.map(c => `<option value="${c.id}">${c.nombre}</option>`).join("");
   }
 
   async function cargarProductos() {
-    const { data } = await supabase.from("productos").select("*");
+    const { data, error } = await supabase.from("productos").select("*");
+    if (error) return;
 
     lista.innerHTML = data.map(p => `
-      <div>
-        <strong>${p.nombre}</strong> - $${p.precio}
+      <div class="producto-card">
+        <h4>${p.nombre}</h4>
+        <p>${p.descripcion || ""}</p>
+        <p><strong>Precio:</strong> $${p.precio}</p>
+        <p><strong>Stock:</strong> ${p.stock}</p>
+        ${
+          p.imagen
+            ? `<img src="${p.imagen}" alt="${p.nombre}" class="producto-imagen">`
+            : "<p>Sin imagen</p>"
+        }
         <button data-id="${p.id}" class="del">Eliminar</button>
       </div>
     `).join("");
@@ -48,7 +59,6 @@ export function mostrarMVP() {
 
   form.addEventListener("submit", async (e) => {
     e.preventDefault();
-
     const producto = {
       nombre: form.nombre.value,
       descripcion: form.descripcion.value,
@@ -57,10 +67,11 @@ export function mostrarMVP() {
       imagen: form.imagen.value,
       categoria_id: form.categoria.value
     };
-
-    await supabase.from("productos").insert(producto);
-    form.reset();
-    cargarProductos();
+    const { error } = await supabase.from("productos").insert(producto);
+    if (!error) {
+      form.reset();
+      cargarProductos();
+    }
   });
 
   cargarCategorias();
